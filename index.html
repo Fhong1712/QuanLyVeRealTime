@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vé Nhanh — Quản Lý Khách Hàng &amp; Xuất Vé</title>
+
+<!-- PWA: cho phép "Thêm vào Màn hình chính" để mở như app thật -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16213E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vé Nhanh">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- FontAwesome CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<!-- Fonts: Sora (display / ticket-counter feel) + Inter (body) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:    { DEFAULT: '#16213E', 50:'#EEF0F6', 100:'#D8DCE9' },
+          indigo2:{ DEFAULT: '#1E2A4A' },
+          gold:   { DEFAULT: '#E8A33D', 50:'#FCF3E3', 600:'#C97F1E' },
+          paper:  { DEFAULT: '#F5F6FA' },
+          good:   { DEFAULT: '#2F9E68' },
+          bad:    { DEFAULT: '#D64545' }
+        },
+        fontFamily: {
+          display: ['Sora', 'sans-serif'],
+          body: ['Inter', 'sans-serif']
+        },
+        boxShadow: {
+          ticket: '0 10px 30px -12px rgba(22,33,62,0.25)'
+        }
+      }
+    }
+  };
+</script>
+
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body { font-family: 'Inter', sans-serif; background: #F5F6FA; overscroll-behavior-y: contain; }
+  .font-display { font-family: 'Sora', sans-serif; }
+
+  /* Ticket perforation edge — signature visual motif */
+  .ticket-edge { position: relative; }
+  .ticket-edge::before {
+    content: "";
+    position: absolute;
+    left: -1px; right: -1px; top: 0;
+    height: 0;
+    border-top: 2px dashed #D8DCE9;
+  }
+  .notch {
+    position: absolute;
+    width: 16px; height: 16px;
+    background: #F5F6FA;
+    border-radius: 50%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(22,33,62,0.55);
+    backdrop-filter: blur(2px);
+    z-index: 40;
+    align-items: flex-end;
+  }
+  .modal-backdrop.active { display: flex; }
+  @media (min-width: 640px) {
+    .modal-backdrop.active { align-items: center; justify-content: center; }
+  }
+
+  .modal-sheet {
+    background: #fff;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 24px 24px 0 0;
+    padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+    animation: slideUp .25s ease-out;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  @media (min-width: 640px) {
+    .modal-sheet { border-radius: 24px; animation: popIn .18s ease-out; }
+  }
+  @keyframes slideUp { from { transform: translateY(24px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+  @keyframes popIn { from { transform: scale(.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #D8DCE9; transition: all .15s ease; }
+  .pin-dot.filled { background: #E8A33D; border-color: #E8A33D; transform: scale(1.1); }
+  .shake { animation: shakeAnim .4s ease; }
+  @keyframes shakeAnim {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-8px); }
+    40%, 60% { transform: translateX(8px); }
+  }
+
+  .numpad-btn { transition: transform .08s ease, background .15s ease; }
+  .numpad-btn:active { transform: scale(0.92); background: #EEF0F6; }
+
+  #toastHost { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; width: 92%; max-width: 400px; }
+  .toast { pointer-events: none; opacity: 0; transform: translateY(-10px); transition: all .25s ease; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 20px -6px rgba(0,0,0,.25); width: 100%; text-align: center; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .spin { animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  ::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body class="font-body text-ink">
+
+<div id="toastHost"></div>
+
+<!-- ============================================================ -->
+<!-- LOCKSCREEN -->
+<!-- ============================================================ -->
+<div id="lockscreen" class="screen fixed inset-0 z-50 bg-ink flex flex-col items-center justify-between py-14 px-6">
+  <div class="w-full flex flex-col items-center mt-6">
+    <div class="w-16 h-16 rounded-2xl bg-gold/15 flex items-center justify-center mb-5">
+      <i class="fa-solid fa-ticket text-gold text-2xl"></i>
+    </div>
+    <h1 class="font-display text-white text-xl font-semibold">Nhập mã PIN</h1>
+    <p id="lockSubtitle" class="text-white/50 text-sm mt-1">Mở khóa để truy cập Vé Nhanh</p>
+
+    <div class="flex gap-4 mt-9" id="pinDots">
+      <div class="pin-dot" data-i="0"></div>
+      <div class="pin-dot" data-i="1"></div>
+      <div class="pin-dot" data-i="2"></div>
+      <div class="pin-dot" data-i="3"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-3 gap-x-8 gap-y-5 w-full max-w-xs">
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="1">1</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="2">2</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="3">3</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="4">4</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="5">5</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="6">6</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="7">7</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="8">8</button>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="9">9</button>
+    <div></div>
+    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="0">0</button>
+    <button id="lockBackspace" class="numpad-btn text-white/70 text-xl h-16 rounded-full flex items-center justify-center">
+      <i class="fa-solid fa-delete-left"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MAIN APP -->
+<!-- ============================================================ -->
+<div id="app" class="screen min-h-screen pb-32">
+
+  <!-- Header -->
+  <header class="bg-ink text-white px-5 pt-6 pb-8 rounded-b-3xl shadow-ticket relative">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-white/50 text-xs font-medium tracking-wide uppercase">Vé Nhanh</p>
+        <h1 class="font-display text-2xl font-bold mt-0.5">Quầy Xuất Vé</h1>
+      </div>
+      <button id="btnOpenSettings" class="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center active:scale-90 transition">
+        <i class="fa-solid fa-gear text-lg"></i>
+      </button>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-3">
+      <div class="bg-white/10 rounded-2xl p-3.5">
+        <p class="text-white/50 text-[11px] uppercase tracking-wide font-medium">Tổng khách hàng</p>
+        <p id="statCustomers" class="font-display text-2xl font-bold mt-1">0</p>
+      </div>
+      <div class="bg-white/10 rounded-2xl p-3.5">
+        <p class="text-white/50 text-[11px] uppercase tracking-wide font-medium">Tổng vé tích lũy</p>
+        <p id="statTickets" class="font-display text-2xl font-bold mt-1">0</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Customer section -->
+  <main class="px-5 -mt-3">
+    <div class="flex items-center justify-between mt-6 mb-3">
+      <h2 class="font-display font-semibold text-base">Danh mục khách hàng</h2>
+      <button id="btnAddCustomer" class="text-gold-600 text-sm font-semibold flex items-center gap-1.5 active:scale-95 transition">
+        <i class="fa-solid fa-circle-plus"></i> Thêm KH
+      </button>
+    </div>
+
+    <div class="relative mb-3">
+      <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/30 text-sm"></i>
+      <input id="searchInput" type="text" placeholder="Tìm theo mã hoặc tên khách hàng..."
+        class="w-full bg-white border border-ink/10 rounded-xl pl-10 pr-3 py-2.5 text-sm outline-none focus:border-gold transition">
+    </div>
+
+    <button id="btnExportCsv" class="w-full mb-4 bg-white border border-ink/10 rounded-xl py-3 flex items-center justify-center gap-2 text-sm font-semibold text-ink active:scale-[.98] transition">
+      <i class="fa-solid fa-file-csv text-good"></i> Xuất báo cáo Excel/CSV
+    </button>
+
+    <div id="customerList" class="flex flex-col gap-3"></div>
+
+    <div id="emptyState" class="hidden flex-col items-center text-center py-16 px-6">
+      <div class="w-16 h-16 rounded-2xl bg-white flex items-center justify-center mb-4 shadow-ticket">
+        <i class="fa-solid fa-users text-ink/25 text-2xl"></i>
+      </div>
+      <p class="font-display font-semibold text-ink/70">Chưa có khách hàng nào</p>
+      <p class="text-ink/40 text-sm mt-1">Bấm "Thêm KH" để bắt đầu quản lý danh sách.</p>
+    </div>
+  </main>
+
+  <!-- Floating action bar -->
+  <div class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pb-6 pt-10 pointer-events-none"
+       style="background: linear-gradient(to top, #F5F6FA 55%, transparent);">
+    <button id="btnNewTicket"
+      class="pointer-events-auto bg-gold text-ink font-display font-bold text-base px-8 py-4 rounded-full shadow-ticket flex items-center gap-2.5 active:scale-95 transition">
+      <i class="fa-solid fa-ticket text-lg"></i> XUẤT VÉ MỚI
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: Xuất vé mới -->
+<!-- ============================================================ -->
+<div id="modalTicket" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="flex justify-center mb-3 sm:hidden"><div class="w-10 h-1.5 rounded-full bg-ink/10"></div></div>
+    <div class="flex items-center gap-3 mb-5">
+      <div class="w-10 h-10 rounded-xl bg-gold/15 flex items-center justify-center">
+        <i class="fa-solid fa-ticket text-gold"></i>
+      </div>
+      <h3 class="font-display text-lg font-bold">Xuất vé mới</h3>
+    </div>
+
+    <label class="text-xs font-semibold text-ink/50 uppercase tracking-wide">Khách hàng</label>
+    <select id="ticketCustomerSelect" class="w-full mt-1.5 mb-4 border border-ink/10 rounded-xl px-3.5 py-3 text-sm outline-none focus:border-gold bg-paper">
+      <option value="">— Chọn khách hàng —</option>
+    </select>
+
+    <label class="text-xs font-semibold text-ink/50 uppercase tracking-wide">Số lượng vé</label>
+    <div class="flex items-center gap-3 mt-1.5 mb-6">
+      <button id="ticketQtyMinus" type="button" class="w-11 h-11 rounded-xl bg-paper border border-ink/10 flex items-center justify-center active:scale-90 transition"><i class="fa-solid fa-minus"></i></button>
+      <input id="ticketQtyInput" type="number" min="1" value="1" inputmode="numeric"
+        class="flex-1 text-center border border-ink/10 rounded-xl py-3 text-lg font-display font-bold outline-none focus:border-gold">
+      <button id="ticketQtyPlus" type="button" class="w-11 h-11 rounded-xl bg-paper border border-ink/10 flex items-center justify-center active:scale-90 transition"><i class="fa-solid fa-plus"></i></button>
+    </div>
+
+    <div class="flex gap-3">
+      <button id="btnCancelTicket" class="flex-1 py-3.5 rounded-xl border border-ink/10 font-semibold text-sm active:scale-[.98] transition">Hủy</button>
+      <button id="btnConfirmTicket" class="flex-[1.4] py-3.5 rounded-xl bg-gold text-ink font-display font-bold text-sm flex items-center justify-center gap-2 active:scale-[.98] transition">
+        <span id="ticketBtnLabel">Xác nhận xuất vé</span>
+        <i id="ticketBtnSpinner" class="fa-solid fa-circle-notch spin hidden"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: Thêm / Sửa khách hàng -->
+<!-- ============================================================ -->
+<div id="modalCustomer" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="flex justify-center mb-3 sm:hidden"><div class="w-10 h-1.5 rounded-full bg-ink/10"></div></div>
+    <h3 id="customerModalTitle" class="font-display text-lg font-bold mb-5">Thêm khách hàng</h3>
+
+    <label class="text-xs font-semibold text-ink/50 uppercase tracking-wide">Mã khách hàng</label>
+    <input id="inputCustomerId" type="text" placeholder="VD: KH001"
+      class="w-full mt-1.5 mb-4 border border-ink/10 rounded-xl px-3.5 py-3 text-sm outline-none focus:border-gold">
+
+    <label class="text-xs font-semibold text-ink/50 uppercase tracking-wide">Tên khách hàng</label>
+    <input id="inputCustomerName" type="text" placeholder="VD: Nguyễn Văn A"
+      class="w-full mt-1.5 mb-6 border border-ink/10 rounded-xl px-3.5 py-3 text-sm outline-none focus:border-gold">
+
+    <p id="customerFormError" class="hidden text-bad text-xs font-semibold mb-4 -mt-3"></p>
+
+    <div class="flex gap-3">
+      <button id="btnCancelCustomer" class="flex-1 py-3.5 rounded-xl border border-ink/10 font-semibold text-sm active:scale-[.98] transition">Hủy</button>
+      <button id="btnSaveCustomer" class="flex-[1.4] py-3.5 rounded-xl bg-ink text-white font-display font-bold text-sm active:scale-[.98] transition">Lưu lại</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: Xác nhận xóa -->
+<!-- ============================================================ -->
+<div id="modalDelete" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="flex justify-center mb-3 sm:hidden"><div class="w-10 h-1.5 rounded-full bg-ink/10"></div></div>
+    <div class="w-12 h-12 rounded-2xl bg-bad/10 flex items-center justify-center mb-4">
+      <i class="fa-solid fa-trash text-bad"></i>
+    </div>
+    <h3 class="font-display text-lg font-bold mb-1.5">Xóa khách hàng?</h3>
+    <p id="deleteConfirmText" class="text-sm text-ink/50 mb-6">Hành động này không thể hoàn tác.</p>
+    <div class="flex gap-3">
+      <button id="btnCancelDelete" class="flex-1 py-3.5 rounded-xl border border-ink/10 font-semibold text-sm active:scale-[.98] transition">Hủy</button>
+      <button id="btnConfirmDelete" class="flex-[1.4] py-3.5 rounded-xl bg-bad text-white font-display font-bold text-sm active:scale-[.98] transition">Xóa khách hàng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: Cài đặt -->
+<!-- ============================================================ -->
+<div id="modalSettings" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="flex justify-center mb-3 sm:hidden"><div class="w-10 h-1.5 rounded-full bg-ink/10"></div></div>
+    <h3 class="font-display text-lg font-bold mb-5">Cài đặt</h3>
+
+    <div class="flex items-center justify-between py-3 border-b border-ink/5">
+      <div>
+        <p class="font-semibold text-sm">Bảo mật bằng mã PIN</p>
+        <p class="text-xs text-ink/40 mt-0.5">Yêu cầu nhập PIN mỗi khi mở app</p>
+      </div>
+      <button id="pinToggle" class="w-12 h-7 rounded-full bg-ink/10 relative transition-colors">
+        <span id="pinToggleKnob" class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform"></span>
+      </button>
+    </div>
+
+    <button id="btnChangePin" class="w-full hidden items-center justify-between py-3.5 border-b border-ink/5 text-left">
+      <span class="font-semibold text-sm">Đổi mã PIN</span>
+      <i class="fa-solid fa-chevron-right text-ink/25 text-xs"></i>
+    </button>
+
+    <div class="flex items-center justify-between py-3.5">
+      <div>
+        <p class="font-semibold text-sm">Google Script API URL</p>
+        <p id="settingsApiStatus" class="text-xs mt-0.5 text-ink/40">Đang dùng URL mặc định</p>
+      </div>
+    </div>
+
+    <button id="btnCloseSettings" class="w-full mt-4 py-3.5 rounded-xl bg-paper border border-ink/10 font-semibold text-sm active:scale-[.98] transition">Đóng</button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: Thiết lập / Đổi PIN (dùng chung numpad) -->
+<!-- ============================================================ -->
+<div id="modalPinSetup" class="modal-backdrop">
+  <div class="modal-sheet !max-w-xs">
+    <div class="flex justify-center mb-3 sm:hidden"><div class="w-10 h-1.5 rounded-full bg-ink/10"></div></div>
+    <div class="text-center mb-2">
+      <h3 id="pinSetupTitle" class="font-display text-lg font-bold">Nhập mã PIN hiện tại</h3>
+      <p id="pinSetupSubtitle" class="text-ink/40 text-xs mt-1">Xác thực để tiếp tục</p>
+    </div>
+
+    <div class="flex gap-4 justify-center my-6" id="pinSetupDots">
+      <div class="pin-dot" data-i="0"></div>
+      <div class="pin-dot" data-i="1"></div>
+      <div class="pin-dot" data-i="2"></div>
+      <div class="pin-dot" data-i="3"></div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-x-6 gap-y-3">
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="1">1</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="2">2</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="3">3</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="4">4</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="5">5</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="6">6</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="7">7</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="8">8</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="9">9</button>
+      <button id="btnCancelPinSetup" class="numpad-btn text-ink/40 text-sm h-14 rounded-full flex items-center justify-center">Hủy</button>
+      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="0">0</button>
+      <button id="pinSetupBackspace" class="numpad-btn text-ink/50 text-lg h-14 rounded-full flex items-center justify-center">
+        <i class="fa-solid fa-delete-left"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   CẤU HÌNH — THAY URL DƯỚI ĐÂY BẰNG WEB APP URL SAU KHI DEPLOY GOOGLE APPS SCRIPT
+   ============================================================================ */
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz5Oqe1qGoIhlipq0PW8zpmLguDhpDK-hX9Y0w_Z77scC8SiBQcmLi1Y5SOmTD5PG3frQ/exec';
+
+// PHẢI khớp CHÍNH XÁC với biến API_KEY trong Code.gs (Apps Script), nếu
+// không mọi yêu cầu xuất vé sẽ bị backend từ chối vì sai khóa xác thực.
+const API_KEY = 'THAY_BANG_CHUOI_BI_MAT_CUA_BAN_VD_ve12nhanh34secret';
+
+/* ============================================================================
+   STORAGE KEYS
+   ============================================================================ */
+const LS_CUSTOMERS   = 'qlv_customers';
+const LS_PIN_ENABLED = 'qlv_pin_enabled';
+const LS_PIN_CODE    = 'qlv_pin_code';
+
+/* ============================================================================
+   STATE
+   ============================================================================ */
+let customers = [];               // [{id, name, total}]
+let pinEnabled = false;
+let pinCode = null;
+
+let pinBuffer = '';                // buffer for lockscreen entry
+let pinSetupBuffer = '';           // buffer for the pin-setup numpad
+let pinSetupStage = null;          // 'verifyOld' | 'enterNew' | 'confirmNew' | 'enableFirstEntry' | 'enableConfirm'
+let pinSetupFirstEntry = '';
+
+let editingCustomerId = null;      // set when the customer modal is in "edit" mode
+let deleteTargetId = null;
+let ticketRequestInFlight = false;
+
+/* ============================================================================
+   HELPERS
+   ============================================================================ */
+const $ = (id) => document.getElementById(id);
+
+function loadState() {
+  try { customers = JSON.parse(localStorage.getItem(LS_CUSTOMERS)) || []; }
+  catch (e) { customers = []; }
+
+  pinEnabled = localStorage.getItem(LS_PIN_ENABLED) === 'true';
+  pinCode = localStorage.getItem(LS_PIN_CODE) || null;
+}
+
+function saveCustomers() {
+  localStorage.setItem(LS_CUSTOMERS, JSON.stringify(customers));
+}
+
+function savePinSettings() {
+  localStorage.setItem(LS_PIN_ENABLED, pinEnabled ? 'true' : 'false');
+  if (pinCode) localStorage.setItem(LS_PIN_CODE, pinCode);
+  else localStorage.removeItem(LS_PIN_CODE);
+}
+
+function showToast(message, type = 'good') {
+  const host = $('toastHost');
+  const el = document.createElement('div');
+  const bg = type === 'good' ? '#16213E' : (type === 'error' ? '#D64545' : '#16213E');
+  el.className = 'toast';
+  el.style.background = bg;
+  el.style.color = '#fff';
+  el.textContent = message;
+  host.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 300);
+  }, 2600);
+}
+
+function openModal(id) { $(id).classList.add('active'); }
+function closeModal(id) { $(id).classList.remove('active'); }
+
+function formatNumber(n) {
+  return new Intl.NumberFormat('vi-VN').format(n);
+}
+
+/* ============================================================================
+   LOCKSCREEN / PIN
+   ============================================================================ */
+function renderLockScreen() {
+  if (pinEnabled && pinCode) {
+    $('lockscreen').classList.add('active');
+    $('app').classList.remove('active');
+  } else {
+    $('lockscreen').classList.remove('active');
+    $('app').classList.add('active');
+  }
+}
+
+function updatePinDots(containerId, buffer) {
+  const dots = document.querySelectorAll('#' + containerId + ' .pin-dot');
+  dots.forEach((dot, i) => dot.classList.toggle('filled', i < buffer.length));
+}
+
+function handleLockKey(n) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += n;
+  updatePinDots('pinDots', pinBuffer);
+  if (pinBuffer.length === 4) {
+    setTimeout(() => {
+      if (pinBuffer === pinCode) {
+        renderLockScreen();
+        pinBuffer = '';
+        updatePinDots('pinDots', '');
+      } else {
+        const dotsWrap = $('pinDots');
+        dotsWrap.classList.add('shake');
+        $('lockSubtitle').textContent = 'Mã PIN không đúng, thử lại';
+        $('lockSubtitle').classList.add('text-bad');
+        setTimeout(() => {
+          dotsWrap.classList.remove('shake');
+          pinBuffer = '';
+          updatePinDots('pinDots', '');
+        }, 400);
+      }
+    }, 120);
+  }
+}
+
+document.querySelectorAll('.key-num').forEach(btn => {
+  btn.addEventListener('click', () => handleLockKey(btn.dataset.n));
+});
+$('lockBackspace').addEventListener('click', () => {
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDots('pinDots', pinBuffer);
+});
+
+/* ============================================================================
+   PIN SETUP FLOW (used for: enabling PIN, disabling PIN, changing PIN)
+   ============================================================================ */
+function startPinSetup(stage) {
+  pinSetupStage = stage;
+  pinSetupBuffer = '';
+  pinSetupFirstEntry = '';
+  updatePinDots('pinSetupDots', '');
+
+  if (stage === 'verifyOldToDisable') {
+    $('pinSetupTitle').textContent = 'Nhập mã PIN hiện tại';
+    $('pinSetupSubtitle').textContent = 'Xác thực để tắt bảo mật PIN';
+  } else if (stage === 'verifyOldToChange') {
+    $('pinSetupTitle').textContent = 'Nhập mã PIN hiện tại';
+    $('pinSetupSubtitle').textContent = 'Xác thực trước khi đổi mã mới';
+  } else if (stage === 'enterNew' || stage === 'enableFirstEntry') {
+    $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
+    $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
+  }
+  openModal('modalPinSetup');
+}
+
+function handlePinSetupKey(n) {
+  if (pinSetupBuffer.length >= 4) return;
+  pinSetupBuffer += n;
+  updatePinDots('pinSetupDots', pinSetupBuffer);
+  if (pinSetupBuffer.length === 4) {
+    setTimeout(() => processPinSetupComplete(), 120);
+  }
+}
+
+function pinSetupShakeAndReset(message) {
+  const dotsWrap = $('pinSetupDots');
+  dotsWrap.classList.add('shake');
+  $('pinSetupSubtitle').textContent = message;
+  $('pinSetupSubtitle').classList.add('text-bad');
+  setTimeout(() => {
+    dotsWrap.classList.remove('shake');
+    $('pinSetupSubtitle').classList.remove('text-bad');
+    pinSetupBuffer = '';
+    updatePinDots('pinSetupDots', '');
+  }, 400);
+}
+
+function processPinSetupComplete() {
+  const entered = pinSetupBuffer;
+
+  if (pinSetupStage === 'verifyOldToDisable') {
+    if (entered !== pinCode) { pinSetupShakeAndReset('Sai mã PIN, thử lại'); return; }
+    pinEnabled = false;
+    pinCode = null;
+    savePinSettings();
+    closeModal('modalPinSetup');
+    renderSettingsUI();
+    showToast('Đã tắt bảo mật PIN');
+    return;
+  }
+
+  if (pinSetupStage === 'verifyOldToChange') {
+    if (entered !== pinCode) { pinSetupShakeAndReset('Sai mã PIN, thử lại'); return; }
+    pinSetupStage = 'enterNew';
+    pinSetupBuffer = '';
+    updatePinDots('pinSetupDots', '');
+    $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
+    $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
+    return;
+  }
+
+  if (pinSetupStage === 'enableFirstEntry') {
+    pinSetupFirstEntry = entered;
+    pinSetupStage = 'enableConfirm';
+    pinSetupBuffer = '';
+    updatePinDots('pinSetupDots', '');
+    $('pinSetupTitle').textContent = 'Nhập lại mã PIN';
+    $('pinSetupSubtitle').textContent = 'Xác nhận mã PIN vừa tạo';
+    return;
+  }
+
+  if (pinSetupStage === 'enableConfirm') {
+    if (entered !== pinSetupFirstEntry) {
+      pinSetupShakeAndReset('Hai mã PIN không khớp, nhập lại');
+      pinSetupStage = 'enableFirstEntry';
+      setTimeout(() => {
+        $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
+        $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
+      }, 420);
+      return;
+    }
+    pinCode = entered;
+    pinEnabled = true;
+    savePinSettings();
+    closeModal('modalPinSetup');
+    renderSettingsUI();
+    showToast('Đã bật bảo mật PIN thành công');
+    return;
+  }
+
+  if (pinSetupStage === 'enterNew') {
+    pinSetupFirstEntry = entered;
+    pinSetupStage = 'confirmNew';
+    pinSetupBuffer = '';
+    updatePinDots('pinSetupDots', '');
+    $('pinSetupTitle').textContent = 'Nhập lại mã PIN mới';
+    $('pinSetupSubtitle').textContent = 'Xác nhận mã PIN vừa tạo';
+    return;
+  }
+
+  if (pinSetupStage === 'confirmNew') {
+    if (entered !== pinSetupFirstEntry) {
+      pinSetupShakeAndReset('Hai mã PIN không khớp, nhập lại');
+      pinSetupStage = 'enterNew';
+      setTimeout(() => {
+        $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
+        $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
+      }, 420);
+      return;
+    }
+    pinCode = entered;
+    savePinSettings();
+    closeModal('modalPinSetup');
+    showToast('Đã đổi mã PIN thành công');
+    return;
+  }
+}
+
+document.querySelectorAll('.key-setup-num').forEach(btn => {
+  btn.addEventListener('click', () => handlePinSetupKey(btn.dataset.n));
+});
+$('pinSetupBackspace').addEventListener('click', () => {
+  pinSetupBuffer = pinSetupBuffer.slice(0, -1);
+  updatePinDots('pinSetupDots', pinSetupBuffer);
+});
+$('btnCancelPinSetup').addEventListener('click', () => {
+  closeModal('modalPinSetup');
+  renderSettingsUI();
+});
+
+/* ============================================================================
+   SETTINGS MODAL
+   ============================================================================ */
+function renderSettingsUI() {
+  $('pinToggle').classList.toggle('bg-gold', pinEnabled);
+  $('pinToggle').classList.toggle('bg-ink/10', !pinEnabled);
+  $('pinToggleKnob').style.transform = pinEnabled ? 'translateX(20px)' : 'translateX(0)';
+  $('btnChangePin').classList.toggle('hidden', !pinEnabled);
+  $('btnChangePin').classList.toggle('flex', pinEnabled);
+  const urlNotSet = GOOGLE_SCRIPT_URL.includes('YOUR_DEPLOYMENT_ID_HERE');
+  const keyNotSet = API_KEY.includes('THAY_BANG_CHUOI_BI_MAT');
+  if (urlNotSet || keyNotSet) {
+    const missing = [];
+    if (urlNotSet) missing.push('GOOGLE_SCRIPT_URL');
+    if (keyNotSet) missing.push('API_KEY');
+    $('settingsApiStatus').textContent = 'Chưa cấu hình ' + missing.join(' & ') + ' trong index.html';
+  } else {
+    $('settingsApiStatus').textContent = 'Đã cấu hình URL & khóa xác thực Apps Script';
+  }
+}
+
+$('btnOpenSettings').addEventListener('click', () => { renderSettingsUI(); openModal('modalSettings'); });
+$('btnCloseSettings').addEventListener('click', () => closeModal('modalSettings'));
+
+$('pinToggle').addEventListener('click', () => {
+  if (pinEnabled) {
+    closeModal('modalSettings');
+    startPinSetup('verifyOldToDisable');
+  } else {
+    closeModal('modalSettings');
+    startPinSetup('enableFirstEntry');
+  }
+});
+
+$('btnChangePin').addEventListener('click', () => {
+  closeModal('modalSettings');
+  startPinSetup('verifyOldToChange');
+});
+
+/* ============================================================================
+   CUSTOMER LIST RENDERING
+   ============================================================================ */
+function renderCustomers() {
+  const query = ($('searchInput').value || '').trim().toLowerCase();
+  const list = $('customerList');
+  const filtered = customers.filter(c =>
+    c.id.toLowerCase().includes(query) || c.name.toLowerCase().includes(query)
+  );
+
+  list.innerHTML = '';
+
+  if (customers.length === 0) {
+    $('emptyState').classList.remove('hidden');
+    $('emptyState').classList.add('flex');
+  } else {
+    $('emptyState').classList.add('hidden');
+    $('emptyState').classList.remove('flex');
+  }
+
+  filtered.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'ticket-edge bg-white rounded-2xl p-4 shadow-sm border border-ink/5 flex items-center gap-3';
+    card.innerHTML = `
+      <div class="w-11 h-11 rounded-xl bg-indigo2/10 flex items-center justify-center shrink-0">
+        <span class="font-display font-bold text-indigo2 text-sm">${escapeHtml(c.id.slice(0,2).toUpperCase())}</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-sm truncate">${escapeHtml(c.name)}</p>
+        <p class="text-ink/40 text-xs mt-0.5">Mã KH: ${escapeHtml(c.id)}</p>
+      </div>
+      <div class="text-right shrink-0">
+        <p class="font-display font-bold text-gold-600 text-base">${formatNumber(c.total)}</p>
+        <p class="text-ink/35 text-[10px] uppercase tracking-wide">vé tích lũy</p>
+      </div>
+      <div class="flex flex-col gap-1 shrink-0 ml-1">
+        <button data-action="edit" data-id="${escapeHtml(c.id)}" class="w-8 h-8 rounded-lg bg-paper flex items-center justify-center active:scale-90 transition">
+          <i class="fa-solid fa-pen text-ink/40 text-xs"></i>
+        </button>
+        <button data-action="delete" data-id="${escapeHtml(c.id)}" class="w-8 h-8 rounded-lg bg-paper flex items-center justify-center active:scale-90 transition">
+          <i class="fa-solid fa-trash text-bad/60 text-xs"></i>
+        </button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  list.querySelectorAll('[data-action="edit"]').forEach(btn =>
+    btn.addEventListener('click', () => openEditCustomer(btn.dataset.id)));
+  list.querySelectorAll('[data-action="delete"]').forEach(btn =>
+    btn.addEventListener('click', () => openDeleteCustomer(btn.dataset.id)));
+
+  // Stats
+  $('statCustomers').textContent = formatNumber(customers.length);
+  $('statTickets').textContent = formatNumber(customers.reduce((sum, c) => sum + (c.total || 0), 0));
+
+  // Ticket modal select
+  const select = $('ticketCustomerSelect');
+  const prevValue = select.value;
+  select.innerHTML = '<option value="">— Chọn khách hàng —</option>' +
+    customers.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.id)} — ${escapeHtml(c.name)}</option>`).join('');
+  select.value = prevValue;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (m) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+$('searchInput').addEventListener('input', renderCustomers);
+
+/* ============================================================================
+   ADD / EDIT CUSTOMER
+   ============================================================================ */
+$('btnAddCustomer').addEventListener('click', () => {
+  editingCustomerId = null;
+  $('customerModalTitle').textContent = 'Thêm khách hàng';
+  $('inputCustomerId').value = '';
+  $('inputCustomerId').disabled = false;
+  $('inputCustomerName').value = '';
+  $('customerFormError').classList.add('hidden');
+  openModal('modalCustomer');
+  setTimeout(() => $('inputCustomerId').focus(), 200);
+});
+
+function openEditCustomer(id) {
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  editingCustomerId = id;
+  $('customerModalTitle').textContent = 'Sửa khách hàng';
+  $('inputCustomerId').value = c.id;
+  $('inputCustomerId').disabled = true;
+  $('inputCustomerName').value = c.name;
+  $('customerFormError').classList.add('hidden');
+  openModal('modalCustomer');
+}
+
+$('btnCancelCustomer').addEventListener('click', () => closeModal('modalCustomer'));
+
+$('btnSaveCustomer').addEventListener('click', () => {
+  const id = $('inputCustomerId').value.trim();
+  const name = $('inputCustomerName').value.trim();
+  const errEl = $('customerFormError');
+
+  if (!id || !name) {
+    errEl.textContent = 'Vui lòng nhập đầy đủ Mã KH và Tên KH.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  if (!editingCustomerId) {
+    // Adding new — check uniqueness
+    if (customers.some(c => c.id.toLowerCase() === id.toLowerCase())) {
+      errEl.textContent = 'Mã KH này đã tồn tại. Vui lòng chọn mã khác.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    customers.push({ id, name, total: 0 });
+    showToast('Đã thêm khách hàng mới');
+  } else {
+    const c = customers.find(x => x.id === editingCustomerId);
+    if (c) c.name = name;
+    showToast('Đã cập nhật thông tin khách hàng');
+  }
+
+  saveCustomers();
+  renderCustomers();
+  closeModal('modalCustomer');
+});
+
+/* ============================================================================
+   DELETE CUSTOMER
+   ============================================================================ */
+function openDeleteCustomer(id) {
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  deleteTargetId = id;
+  $('deleteConfirmText').textContent = `Bạn có chắc muốn xóa "${c.name}" (${c.id})? Hành động này không thể hoàn tác.`;
+  openModal('modalDelete');
+}
+
+$('btnCancelDelete').addEventListener('click', () => closeModal('modalDelete'));
+$('btnConfirmDelete').addEventListener('click', () => {
+  customers = customers.filter(c => c.id !== deleteTargetId);
+  saveCustomers();
+  renderCustomers();
+  closeModal('modalDelete');
+  showToast('Đã xóa khách hàng');
+});
+
+/* ============================================================================
+   EXPORT CSV REPORT
+   ============================================================================ */
+$('btnExportCsv').addEventListener('click', () => {
+  if (customers.length === 0) {
+    showToast('Chưa có khách hàng nào để xuất báo cáo', 'error');
+    return;
+  }
+
+  const now = new Date();
+  const exportDate = now.toLocaleString('vi-VN', { hour12: false });
+
+  const rows = [['Mã KH', 'Tên KH', 'Tổng số vé mua tích lũy', 'Ngày xuất báo cáo']];
+  customers.forEach(c => rows.push([c.id, c.name, c.total, exportDate]));
+
+  const csvContent = rows.map(row =>
+    row.map(field => {
+      const s = String(field).replace(/"/g, '""');
+      return /[",\n]/.test(s) ? `"${s}"` : s;
+    }).join(',')
+  ).join('\r\n');
+
+  // BOM để Excel đọc đúng tiếng Việt (UTF-8)
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const filename = `BaoCao_KhachHang_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+  showToast('Đã tải xuống báo cáo CSV');
+});
+
+/* ============================================================================
+   XUẤT VÉ MỚI (core ticket-issuing flow)
+   ============================================================================ */
+$('btnNewTicket').addEventListener('click', () => {
+  if (customers.length === 0) {
+    showToast('Vui lòng thêm khách hàng trước khi xuất vé', 'error');
+    return;
+  }
+  $('ticketCustomerSelect').value = '';
+  $('ticketQtyInput').value = 1;
+  openModal('modalTicket');
+});
+
+$('btnCancelTicket').addEventListener('click', () => {
+  if (ticketRequestInFlight) return;
+  closeModal('modalTicket');
+});
+
+$('ticketQtyMinus').addEventListener('click', () => {
+  const input = $('ticketQtyInput');
+  input.value = Math.max(1, (parseInt(input.value, 10) || 1) - 1);
+});
+$('ticketQtyPlus').addEventListener('click', () => {
+  const input = $('ticketQtyInput');
+  input.value = (parseInt(input.value, 10) || 1) + 1;
+});
+
+function setTicketButtonLoading(isLoading) {
+  ticketRequestInFlight = isLoading;
+  $('btnConfirmTicket').disabled = isLoading;
+  $('btnConfirmTicket').classList.toggle('opacity-60', isLoading);
+  $('ticketBtnLabel').textContent = isLoading ? 'Đang xử lý...' : 'Xác nhận xuất vé';
+  $('ticketBtnSpinner').classList.toggle('hidden', !isLoading);
+}
+
+$('btnConfirmTicket').addEventListener('click', async () => {
+  if (ticketRequestInFlight) return;
+
+  const customerId = $('ticketCustomerSelect').value;
+  const ticketCount = parseInt($('ticketQtyInput').value, 10);
+
+  if (!customerId) { showToast('Vui lòng chọn khách hàng', 'error'); return; }
+  if (!ticketCount || ticketCount <= 0) { showToast('Số lượng vé không hợp lệ', 'error'); return; }
+
+  const customer = customers.find(c => c.id === customerId);
+  if (!customer) { showToast('Không tìm thấy khách hàng', 'error'); return; }
+
+  setTicketButtonLoading(true);
+
+  try {
+    const response = await fetch(GOOGLE_SCRIPT_URL, {
+      method: 'POST',
+      // Dùng text/plain để tránh trình duyệt gửi preflight OPTIONS (Apps Script không xử lý OPTIONS)
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        apiKey: API_KEY,
+        customerId: customer.id,
+        customerName: customer.name,
+        ticketCount: ticketCount
+      })
+    });
+
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok || !result || result.success === false) {
+      const msg = (result && result.message) ? result.message : 'Xuất vé thất bại. Vui lòng thử lại.';
+      throw new Error(msg);
+    }
+
+    // Cập nhật cộng dồn ngay lập tức trên giao diện (client-side, lũy kế mọi thời gian)
+    customer.total = (customer.total || 0) + ticketCount;
+    saveCustomers();
+    renderCustomers();
+
+    closeModal('modalTicket');
+    showToast(`Đã xuất ${formatNumber(ticketCount)} vé cho ${customer.name}`);
+
+  } catch (err) {
+    showToast(err.message || 'Có lỗi xảy ra khi gọi API. Kiểm tra lại kết nối.', 'error');
+  } finally {
+    setTicketButtonLoading(false);
+  }
+});
+
+/* ============================================================================
+   INIT
+   ============================================================================ */
+function init() {
+  loadState();
+  renderLockScreen();
+  renderCustomers();
+  renderSettingsUI();
+}
+
+init();
+</script>
+</body>
+</html>
