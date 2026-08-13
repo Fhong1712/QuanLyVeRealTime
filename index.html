@@ -102,19 +102,6 @@
   @keyframes slideUp { from { transform: translateY(24px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
   @keyframes popIn { from { transform: scale(.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 
-  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #D8DCE9; transition: all .15s ease; }
-  .pin-dot.filled { background: #E8A33D; border-color: #E8A33D; transform: scale(1.1); }
-  .shake { animation: shakeAnim .4s ease; }
-  @keyframes shakeAnim {
-    10%, 90% { transform: translateX(-2px); }
-    20%, 80% { transform: translateX(4px); }
-    30%, 50%, 70% { transform: translateX(-8px); }
-    40%, 60% { transform: translateX(8px); }
-  }
-
-  .numpad-btn { transition: transform .08s ease, background .15s ease; }
-  .numpad-btn:active { transform: scale(0.92); background: #EEF0F6; }
-
   #toastHost { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; width: 92%; max-width: 400px; }
   .toast { pointer-events: none; opacity: 0; transform: translateY(-10px); transition: all .25s ease; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 20px -6px rgba(0,0,0,.25); width: 100%; text-align: center; }
   .toast.show { opacity: 1; transform: translateY(0); }
@@ -130,46 +117,9 @@
 <div id="toastHost"></div>
 
 <!-- ============================================================ -->
-<!-- LOCKSCREEN -->
-<!-- ============================================================ -->
-<div id="lockscreen" class="screen fixed inset-0 z-50 bg-ink flex flex-col items-center justify-between py-14 px-6">
-  <div class="w-full flex flex-col items-center mt-6">
-    <div class="w-16 h-16 rounded-2xl bg-gold/15 flex items-center justify-center mb-5">
-      <i class="fa-solid fa-ticket text-gold text-2xl"></i>
-    </div>
-    <h1 class="font-display text-white text-xl font-semibold">Nhập mã PIN</h1>
-    <p id="lockSubtitle" class="text-white/50 text-sm mt-1">Mở khóa để truy cập Vé Nhanh</p>
-
-    <div class="flex gap-4 mt-9" id="pinDots">
-      <div class="pin-dot" data-i="0"></div>
-      <div class="pin-dot" data-i="1"></div>
-      <div class="pin-dot" data-i="2"></div>
-      <div class="pin-dot" data-i="3"></div>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-3 gap-x-8 gap-y-5 w-full max-w-xs">
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="1">1</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="2">2</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="3">3</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="4">4</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="5">5</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="6">6</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="7">7</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="8">8</button>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="9">9</button>
-    <div></div>
-    <button class="numpad-btn key-num text-white font-display text-2xl h-16 rounded-full" data-n="0">0</button>
-    <button id="lockBackspace" class="numpad-btn text-white/70 text-xl h-16 rounded-full flex items-center justify-center">
-      <i class="fa-solid fa-delete-left"></i>
-    </button>
-  </div>
-</div>
-
-<!-- ============================================================ -->
 <!-- MAIN APP -->
 <!-- ============================================================ -->
-<div id="app" class="screen min-h-screen pb-32">
+<div id="app" class="screen active min-h-screen pb-32">
 
   <!-- Header -->
   <header class="bg-ink text-white px-5 pt-6 pb-8 rounded-b-3xl shadow-ticket relative">
@@ -183,14 +133,18 @@
       </button>
     </div>
 
-    <div class="mt-6 grid grid-cols-2 gap-3">
-      <div class="bg-white/10 rounded-2xl p-3.5">
-        <p class="text-white/50 text-[11px] uppercase tracking-wide font-medium">Tổng khách hàng</p>
-        <p id="statCustomers" class="font-display text-2xl font-bold mt-1">0</p>
+    <div class="mt-6 grid grid-cols-3 gap-2">
+      <div class="bg-white/10 rounded-2xl p-3">
+        <p class="text-white/50 text-[10px] uppercase tracking-wide font-medium">Khách hàng</p>
+        <p id="statCustomers" class="font-display text-lg font-bold mt-1">0</p>
       </div>
-      <div class="bg-white/10 rounded-2xl p-3.5">
-        <p class="text-white/50 text-[11px] uppercase tracking-wide font-medium">Tổng vé tích lũy</p>
-        <p id="statTickets" class="font-display text-2xl font-bold mt-1">0</p>
+      <div class="bg-white/10 rounded-2xl p-3">
+        <p class="text-white/50 text-[10px] uppercase tracking-wide font-medium">Vé tích lũy</p>
+        <p id="statTickets" class="font-display text-lg font-bold mt-1">0</p>
+      </div>
+      <div class="bg-white/10 rounded-2xl p-3">
+        <p class="text-white/50 text-[10px] uppercase tracking-wide font-medium">Doanh thu</p>
+        <p id="statRevenue" class="font-display text-lg font-bold mt-1 text-gold">0</p>
       </div>
     </div>
   </header>
@@ -254,12 +208,20 @@
     </select>
 
     <label class="text-xs font-semibold text-ink/50 uppercase tracking-wide">Số lượng vé</label>
-    <div class="flex items-center gap-3 mt-1.5 mb-6">
+    <div class="flex items-center gap-3 mt-1.5 mb-5">
       <button id="ticketQtyMinus" type="button" class="w-11 h-11 rounded-xl bg-paper border border-ink/10 flex items-center justify-center active:scale-90 transition"><i class="fa-solid fa-minus"></i></button>
       <input id="ticketQtyInput" type="number" min="1" value="1" inputmode="numeric"
         class="flex-1 text-center border border-ink/10 rounded-xl py-3 text-lg font-display font-bold outline-none focus:border-gold">
       <button id="ticketQtyPlus" type="button" class="w-11 h-11 rounded-xl bg-paper border border-ink/10 flex items-center justify-center active:scale-90 transition"><i class="fa-solid fa-plus"></i></button>
     </div>
+
+    <label class="text-xs font-semibold text-ink/50 uppercase tracking-wide">Tổng tiền đơn hàng (VNĐ)</label>
+    <div class="relative mt-1.5 mb-1">
+      <input id="ticketAmountInput" type="text" inputmode="numeric" placeholder="VD: 5000000"
+        class="w-full border border-ink/10 rounded-xl px-3.5 py-3 text-sm font-display font-bold outline-none focus:border-gold">
+      <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink/30 text-xs font-semibold">₫</span>
+    </div>
+    <p id="ticketAmountPreview" class="text-xs text-ink/40 mb-6">Nhập tổng số tiền khách đã trả cho đơn vé này</p>
 
     <div class="flex gap-3">
       <button id="btnCancelTicket" class="flex-1 py-3.5 rounded-xl border border-ink/10 font-semibold text-sm active:scale-[.98] transition">Hủy</button>
@@ -322,66 +284,19 @@
     <div class="flex justify-center mb-3 sm:hidden"><div class="w-10 h-1.5 rounded-full bg-ink/10"></div></div>
     <h3 class="font-display text-lg font-bold mb-5">Cài đặt</h3>
 
-    <div class="flex items-center justify-between py-3 border-b border-ink/5">
+    <div class="flex items-center justify-between py-3.5 border-b border-ink/5">
       <div>
-        <p class="font-semibold text-sm">Bảo mật bằng mã PIN</p>
-        <p class="text-xs text-ink/40 mt-0.5">Yêu cầu nhập PIN mỗi khi mở app</p>
-      </div>
-      <button id="pinToggle" class="w-12 h-7 rounded-full bg-ink/10 relative transition-colors">
-        <span id="pinToggleKnob" class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform"></span>
-      </button>
-    </div>
-
-    <button id="btnChangePin" class="w-full hidden items-center justify-between py-3.5 border-b border-ink/5 text-left">
-      <span class="font-semibold text-sm">Đổi mã PIN</span>
-      <i class="fa-solid fa-chevron-right text-ink/25 text-xs"></i>
-    </button>
-
-    <div class="flex items-center justify-between py-3.5">
-      <div>
-        <p class="font-semibold text-sm">Google Script API URL</p>
+        <p class="font-semibold text-sm">Google Script API</p>
         <p id="settingsApiStatus" class="text-xs mt-0.5 text-ink/40">Đang dùng URL mặc định</p>
       </div>
     </div>
 
+    <button id="btnResetData" class="w-full flex items-center justify-between py-3.5 text-left">
+      <span class="font-semibold text-sm text-bad">Xóa toàn bộ dữ liệu trên máy này</span>
+      <i class="fa-solid fa-trash text-bad/60 text-xs"></i>
+    </button>
+
     <button id="btnCloseSettings" class="w-full mt-4 py-3.5 rounded-xl bg-paper border border-ink/10 font-semibold text-sm active:scale-[.98] transition">Đóng</button>
-  </div>
-</div>
-
-<!-- ============================================================ -->
-<!-- MODAL: Thiết lập / Đổi PIN (dùng chung numpad) -->
-<!-- ============================================================ -->
-<div id="modalPinSetup" class="modal-backdrop">
-  <div class="modal-sheet !max-w-xs">
-    <div class="flex justify-center mb-3 sm:hidden"><div class="w-10 h-1.5 rounded-full bg-ink/10"></div></div>
-    <div class="text-center mb-2">
-      <h3 id="pinSetupTitle" class="font-display text-lg font-bold">Nhập mã PIN hiện tại</h3>
-      <p id="pinSetupSubtitle" class="text-ink/40 text-xs mt-1">Xác thực để tiếp tục</p>
-    </div>
-
-    <div class="flex gap-4 justify-center my-6" id="pinSetupDots">
-      <div class="pin-dot" data-i="0"></div>
-      <div class="pin-dot" data-i="1"></div>
-      <div class="pin-dot" data-i="2"></div>
-      <div class="pin-dot" data-i="3"></div>
-    </div>
-
-    <div class="grid grid-cols-3 gap-x-6 gap-y-3">
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="1">1</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="2">2</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="3">3</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="4">4</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="5">5</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="6">6</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="7">7</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="8">8</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="9">9</button>
-      <button id="btnCancelPinSetup" class="numpad-btn text-ink/40 text-sm h-14 rounded-full flex items-center justify-center">Hủy</button>
-      <button class="numpad-btn key-setup-num text-ink font-display text-xl h-14 rounded-full bg-paper" data-n="0">0</button>
-      <button id="pinSetupBackspace" class="numpad-btn text-ink/50 text-lg h-14 rounded-full flex items-center justify-center">
-        <i class="fa-solid fa-delete-left"></i>
-      </button>
-    </div>
   </div>
 </div>
 
@@ -389,30 +304,21 @@
 /* ============================================================================
    CẤU HÌNH — THAY URL DƯỚI ĐÂY BẰNG WEB APP URL SAU KHI DEPLOY GOOGLE APPS SCRIPT
    ============================================================================ */
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz5Oqe1qGoIhlipq0PW8zpmLguDhpDK-hX9Y0w_Z77scC8SiBQcmLi1Y5SOmTD5PG3frQ/exec';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbylzVJvMZ__Ygx5f0DO4_ipfTzd23oJZy_Dcp7L9psvOn3fv8PHInE4xh_fLO56abnBYQ/exec';
 
 // PHẢI khớp CHÍNH XÁC với biến API_KEY trong Code.gs (Apps Script), nếu
 // không mọi yêu cầu xuất vé sẽ bị backend từ chối vì sai khóa xác thực.
-const API_KEY = 'THAY_BANG_CHUOI_BI_MAT_CUA_BAN_VD_ve12nhanh34secret';
+const API_KEY = 'vesomayman';
 
 /* ============================================================================
    STORAGE KEYS
    ============================================================================ */
 const LS_CUSTOMERS   = 'qlv_customers';
-const LS_PIN_ENABLED = 'qlv_pin_enabled';
-const LS_PIN_CODE    = 'qlv_pin_code';
 
 /* ============================================================================
    STATE
    ============================================================================ */
-let customers = [];               // [{id, name, total}]
-let pinEnabled = false;
-let pinCode = null;
-
-let pinBuffer = '';                // buffer for lockscreen entry
-let pinSetupBuffer = '';           // buffer for the pin-setup numpad
-let pinSetupStage = null;          // 'verifyOld' | 'enterNew' | 'confirmNew' | 'enableFirstEntry' | 'enableConfirm'
-let pinSetupFirstEntry = '';
+let customers = [];               // [{id, name, total, revenue}]
 
 let editingCustomerId = null;      // set when the customer modal is in "edit" mode
 let deleteTargetId = null;
@@ -426,19 +332,10 @@ const $ = (id) => document.getElementById(id);
 function loadState() {
   try { customers = JSON.parse(localStorage.getItem(LS_CUSTOMERS)) || []; }
   catch (e) { customers = []; }
-
-  pinEnabled = localStorage.getItem(LS_PIN_ENABLED) === 'true';
-  pinCode = localStorage.getItem(LS_PIN_CODE) || null;
 }
 
 function saveCustomers() {
   localStorage.setItem(LS_CUSTOMERS, JSON.stringify(customers));
-}
-
-function savePinSettings() {
-  localStorage.setItem(LS_PIN_ENABLED, pinEnabled ? 'true' : 'false');
-  if (pinCode) localStorage.setItem(LS_PIN_CODE, pinCode);
-  else localStorage.removeItem(LS_PIN_CODE);
 }
 
 function showToast(message, type = 'good') {
@@ -465,202 +362,9 @@ function formatNumber(n) {
 }
 
 /* ============================================================================
-   LOCKSCREEN / PIN
-   ============================================================================ */
-function renderLockScreen() {
-  if (pinEnabled && pinCode) {
-    $('lockscreen').classList.add('active');
-    $('app').classList.remove('active');
-  } else {
-    $('lockscreen').classList.remove('active');
-    $('app').classList.add('active');
-  }
-}
-
-function updatePinDots(containerId, buffer) {
-  const dots = document.querySelectorAll('#' + containerId + ' .pin-dot');
-  dots.forEach((dot, i) => dot.classList.toggle('filled', i < buffer.length));
-}
-
-function handleLockKey(n) {
-  if (pinBuffer.length >= 4) return;
-  pinBuffer += n;
-  updatePinDots('pinDots', pinBuffer);
-  if (pinBuffer.length === 4) {
-    setTimeout(() => {
-      if (pinBuffer === pinCode) {
-        renderLockScreen();
-        pinBuffer = '';
-        updatePinDots('pinDots', '');
-      } else {
-        const dotsWrap = $('pinDots');
-        dotsWrap.classList.add('shake');
-        $('lockSubtitle').textContent = 'Mã PIN không đúng, thử lại';
-        $('lockSubtitle').classList.add('text-bad');
-        setTimeout(() => {
-          dotsWrap.classList.remove('shake');
-          pinBuffer = '';
-          updatePinDots('pinDots', '');
-        }, 400);
-      }
-    }, 120);
-  }
-}
-
-document.querySelectorAll('.key-num').forEach(btn => {
-  btn.addEventListener('click', () => handleLockKey(btn.dataset.n));
-});
-$('lockBackspace').addEventListener('click', () => {
-  pinBuffer = pinBuffer.slice(0, -1);
-  updatePinDots('pinDots', pinBuffer);
-});
-
-/* ============================================================================
-   PIN SETUP FLOW (used for: enabling PIN, disabling PIN, changing PIN)
-   ============================================================================ */
-function startPinSetup(stage) {
-  pinSetupStage = stage;
-  pinSetupBuffer = '';
-  pinSetupFirstEntry = '';
-  updatePinDots('pinSetupDots', '');
-
-  if (stage === 'verifyOldToDisable') {
-    $('pinSetupTitle').textContent = 'Nhập mã PIN hiện tại';
-    $('pinSetupSubtitle').textContent = 'Xác thực để tắt bảo mật PIN';
-  } else if (stage === 'verifyOldToChange') {
-    $('pinSetupTitle').textContent = 'Nhập mã PIN hiện tại';
-    $('pinSetupSubtitle').textContent = 'Xác thực trước khi đổi mã mới';
-  } else if (stage === 'enterNew' || stage === 'enableFirstEntry') {
-    $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
-    $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
-  }
-  openModal('modalPinSetup');
-}
-
-function handlePinSetupKey(n) {
-  if (pinSetupBuffer.length >= 4) return;
-  pinSetupBuffer += n;
-  updatePinDots('pinSetupDots', pinSetupBuffer);
-  if (pinSetupBuffer.length === 4) {
-    setTimeout(() => processPinSetupComplete(), 120);
-  }
-}
-
-function pinSetupShakeAndReset(message) {
-  const dotsWrap = $('pinSetupDots');
-  dotsWrap.classList.add('shake');
-  $('pinSetupSubtitle').textContent = message;
-  $('pinSetupSubtitle').classList.add('text-bad');
-  setTimeout(() => {
-    dotsWrap.classList.remove('shake');
-    $('pinSetupSubtitle').classList.remove('text-bad');
-    pinSetupBuffer = '';
-    updatePinDots('pinSetupDots', '');
-  }, 400);
-}
-
-function processPinSetupComplete() {
-  const entered = pinSetupBuffer;
-
-  if (pinSetupStage === 'verifyOldToDisable') {
-    if (entered !== pinCode) { pinSetupShakeAndReset('Sai mã PIN, thử lại'); return; }
-    pinEnabled = false;
-    pinCode = null;
-    savePinSettings();
-    closeModal('modalPinSetup');
-    renderSettingsUI();
-    showToast('Đã tắt bảo mật PIN');
-    return;
-  }
-
-  if (pinSetupStage === 'verifyOldToChange') {
-    if (entered !== pinCode) { pinSetupShakeAndReset('Sai mã PIN, thử lại'); return; }
-    pinSetupStage = 'enterNew';
-    pinSetupBuffer = '';
-    updatePinDots('pinSetupDots', '');
-    $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
-    $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
-    return;
-  }
-
-  if (pinSetupStage === 'enableFirstEntry') {
-    pinSetupFirstEntry = entered;
-    pinSetupStage = 'enableConfirm';
-    pinSetupBuffer = '';
-    updatePinDots('pinSetupDots', '');
-    $('pinSetupTitle').textContent = 'Nhập lại mã PIN';
-    $('pinSetupSubtitle').textContent = 'Xác nhận mã PIN vừa tạo';
-    return;
-  }
-
-  if (pinSetupStage === 'enableConfirm') {
-    if (entered !== pinSetupFirstEntry) {
-      pinSetupShakeAndReset('Hai mã PIN không khớp, nhập lại');
-      pinSetupStage = 'enableFirstEntry';
-      setTimeout(() => {
-        $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
-        $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
-      }, 420);
-      return;
-    }
-    pinCode = entered;
-    pinEnabled = true;
-    savePinSettings();
-    closeModal('modalPinSetup');
-    renderSettingsUI();
-    showToast('Đã bật bảo mật PIN thành công');
-    return;
-  }
-
-  if (pinSetupStage === 'enterNew') {
-    pinSetupFirstEntry = entered;
-    pinSetupStage = 'confirmNew';
-    pinSetupBuffer = '';
-    updatePinDots('pinSetupDots', '');
-    $('pinSetupTitle').textContent = 'Nhập lại mã PIN mới';
-    $('pinSetupSubtitle').textContent = 'Xác nhận mã PIN vừa tạo';
-    return;
-  }
-
-  if (pinSetupStage === 'confirmNew') {
-    if (entered !== pinSetupFirstEntry) {
-      pinSetupShakeAndReset('Hai mã PIN không khớp, nhập lại');
-      pinSetupStage = 'enterNew';
-      setTimeout(() => {
-        $('pinSetupTitle').textContent = 'Tạo mã PIN mới';
-        $('pinSetupSubtitle').textContent = 'Nhập 4 chữ số';
-      }, 420);
-      return;
-    }
-    pinCode = entered;
-    savePinSettings();
-    closeModal('modalPinSetup');
-    showToast('Đã đổi mã PIN thành công');
-    return;
-  }
-}
-
-document.querySelectorAll('.key-setup-num').forEach(btn => {
-  btn.addEventListener('click', () => handlePinSetupKey(btn.dataset.n));
-});
-$('pinSetupBackspace').addEventListener('click', () => {
-  pinSetupBuffer = pinSetupBuffer.slice(0, -1);
-  updatePinDots('pinSetupDots', pinSetupBuffer);
-});
-$('btnCancelPinSetup').addEventListener('click', () => {
-  closeModal('modalPinSetup');
-  renderSettingsUI();
-});
-
-/* ============================================================================
    SETTINGS MODAL
    ============================================================================ */
 function renderSettingsUI() {
-  $('pinToggle').classList.toggle('bg-gold', pinEnabled);
-  $('pinToggle').classList.toggle('bg-ink/10', !pinEnabled);
-  $('pinToggleKnob').style.transform = pinEnabled ? 'translateX(20px)' : 'translateX(0)';
-  $('btnChangePin').classList.toggle('hidden', !pinEnabled);
-  $('btnChangePin').classList.toggle('flex', pinEnabled);
   const urlNotSet = GOOGLE_SCRIPT_URL.includes('YOUR_DEPLOYMENT_ID_HERE');
   const keyNotSet = API_KEY.includes('THAY_BANG_CHUOI_BI_MAT');
   if (urlNotSet || keyNotSet) {
@@ -676,19 +380,14 @@ function renderSettingsUI() {
 $('btnOpenSettings').addEventListener('click', () => { renderSettingsUI(); openModal('modalSettings'); });
 $('btnCloseSettings').addEventListener('click', () => closeModal('modalSettings'));
 
-$('pinToggle').addEventListener('click', () => {
-  if (pinEnabled) {
-    closeModal('modalSettings');
-    startPinSetup('verifyOldToDisable');
-  } else {
-    closeModal('modalSettings');
-    startPinSetup('enableFirstEntry');
-  }
-});
-
-$('btnChangePin').addEventListener('click', () => {
+$('btnResetData').addEventListener('click', () => {
+  const ok = window.confirm('Xóa toàn bộ danh sách khách hàng và số liệu tích lũy đang lưu trên máy này? Hành động này không thể hoàn tác.');
+  if (!ok) return;
+  customers = [];
+  saveCustomers();
+  renderCustomers();
   closeModal('modalSettings');
-  startPinSetup('verifyOldToChange');
+  showToast('Đã xóa toàn bộ dữ liệu trên máy này');
 });
 
 /* ============================================================================
@@ -725,6 +424,7 @@ function renderCustomers() {
       <div class="text-right shrink-0">
         <p class="font-display font-bold text-gold-600 text-base">${formatNumber(c.total)}</p>
         <p class="text-ink/35 text-[10px] uppercase tracking-wide">vé tích lũy</p>
+        <p class="font-display font-semibold text-good text-xs mt-1">${formatNumber(c.revenue || 0)}₫</p>
       </div>
       <div class="flex flex-col gap-1 shrink-0 ml-1">
         <button data-action="edit" data-id="${escapeHtml(c.id)}" class="w-8 h-8 rounded-lg bg-paper flex items-center justify-center active:scale-90 transition">
@@ -746,6 +446,7 @@ function renderCustomers() {
   // Stats
   $('statCustomers').textContent = formatNumber(customers.length);
   $('statTickets').textContent = formatNumber(customers.reduce((sum, c) => sum + (c.total || 0), 0));
+  $('statRevenue').textContent = formatNumber(customers.reduce((sum, c) => sum + (c.revenue || 0), 0)) + '₫';
 
   // Ticket modal select
   const select = $('ticketCustomerSelect');
@@ -809,7 +510,7 @@ $('btnSaveCustomer').addEventListener('click', () => {
       errEl.classList.remove('hidden');
       return;
     }
-    customers.push({ id, name, total: 0 });
+    customers.push({ id, name, total: 0, revenue: 0 });
     showToast('Đã thêm khách hàng mới');
   } else {
     const c = customers.find(x => x.id === editingCustomerId);
@@ -854,8 +555,8 @@ $('btnExportCsv').addEventListener('click', () => {
   const now = new Date();
   const exportDate = now.toLocaleString('vi-VN', { hour12: false });
 
-  const rows = [['Mã KH', 'Tên KH', 'Tổng số vé mua tích lũy', 'Ngày xuất báo cáo']];
-  customers.forEach(c => rows.push([c.id, c.name, c.total, exportDate]));
+  const rows = [['Mã KH', 'Tên KH', 'Tổng số vé mua tích lũy', 'Tổng doanh thu tích lũy (VNĐ)', 'Ngày xuất báo cáo']];
+  customers.forEach(c => rows.push([c.id, c.name, c.total, c.revenue || 0, exportDate]));
 
   const csvContent = rows.map(row =>
     row.map(field => {
@@ -892,7 +593,24 @@ $('btnNewTicket').addEventListener('click', () => {
   }
   $('ticketCustomerSelect').value = '';
   $('ticketQtyInput').value = 1;
+  $('ticketAmountInput').value = '';
+  $('ticketAmountPreview').textContent = 'Nhập tổng số tiền khách đã trả cho đơn vé này';
+  $('ticketAmountPreview').classList.remove('text-bad');
+  $('ticketAmountPreview').classList.add('text-ink/40');
   openModal('modalTicket');
+});
+
+$('ticketAmountInput').addEventListener('input', () => {
+  const raw = $('ticketAmountInput').value.replace(/[^\d]/g, '');
+  const num = parseInt(raw, 10);
+  const preview = $('ticketAmountPreview');
+  if (raw && !isNaN(num)) {
+    preview.textContent = `= ${formatNumber(num)} ₫`;
+    preview.classList.remove('text-bad');
+    preview.classList.add('text-ink/40');
+  } else {
+    preview.textContent = 'Nhập tổng số tiền khách đã trả cho đơn vé này';
+  }
 });
 
 $('btnCancelTicket').addEventListener('click', () => {
@@ -922,9 +640,18 @@ $('btnConfirmTicket').addEventListener('click', async () => {
 
   const customerId = $('ticketCustomerSelect').value;
   const ticketCount = parseInt($('ticketQtyInput').value, 10);
+  const amountRaw = $('ticketAmountInput').value.replace(/[^\d]/g, '');
+  const orderAmount = amountRaw === '' ? NaN : parseInt(amountRaw, 10);
 
   if (!customerId) { showToast('Vui lòng chọn khách hàng', 'error'); return; }
   if (!ticketCount || ticketCount <= 0) { showToast('Số lượng vé không hợp lệ', 'error'); return; }
+  if (isNaN(orderAmount) || orderAmount < 0) {
+    const preview = $('ticketAmountPreview');
+    preview.textContent = 'Vui lòng nhập giá đơn hàng (có thể nhập 0 nếu miễn phí)';
+    preview.classList.remove('text-ink/40');
+    preview.classList.add('text-bad');
+    return;
+  }
 
   const customer = customers.find(c => c.id === customerId);
   if (!customer) { showToast('Không tìm thấy khách hàng', 'error'); return; }
@@ -940,7 +667,8 @@ $('btnConfirmTicket').addEventListener('click', async () => {
         apiKey: API_KEY,
         customerId: customer.id,
         customerName: customer.name,
-        ticketCount: ticketCount
+        ticketCount: ticketCount,
+        orderAmount: orderAmount
       })
     });
 
@@ -953,11 +681,12 @@ $('btnConfirmTicket').addEventListener('click', async () => {
 
     // Cập nhật cộng dồn ngay lập tức trên giao diện (client-side, lũy kế mọi thời gian)
     customer.total = (customer.total || 0) + ticketCount;
+    customer.revenue = (customer.revenue || 0) + orderAmount;
     saveCustomers();
     renderCustomers();
 
     closeModal('modalTicket');
-    showToast(`Đã xuất ${formatNumber(ticketCount)} vé cho ${customer.name}`);
+    showToast(`Đã xuất ${formatNumber(ticketCount)} vé (${formatNumber(orderAmount)}₫) cho ${customer.name}`);
 
   } catch (err) {
     showToast(err.message || 'Có lỗi xảy ra khi gọi API. Kiểm tra lại kết nối.', 'error');
@@ -971,7 +700,6 @@ $('btnConfirmTicket').addEventListener('click', async () => {
    ============================================================================ */
 function init() {
   loadState();
-  renderLockScreen();
   renderCustomers();
   renderSettingsUI();
 }
