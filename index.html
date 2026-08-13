@@ -664,7 +664,6 @@ $('btnConfirmTicket').addEventListener('click', async () => {
       // Dùng text/plain để tránh trình duyệt gửi preflight OPTIONS (Apps Script không xử lý OPTIONS)
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
-        apiKey: API_KEY,
         customerId: customer.id,
         customerName: customer.name,
         ticketCount: ticketCount,
