@@ -1,4 +1,4 @@
-<!-- Version 1.0.2 - Fixed No API Key -->
+<!-- Version 1.0.3 - Fixed URL & Completely Removed API_KEY -->
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -288,7 +288,7 @@
     <div class="flex items-center justify-between py-3.5 border-b border-ink/5">
       <div>
         <p class="font-semibold text-sm">Google Script API</p>
-        <p id="settingsApiStatus" class="text-xs mt-0.5 text-ink/40">Đang dùng URL mặc định</p>
+        <p id="settingsApiStatus" class="text-xs mt-0.5 text-good">Đã kết nối Web App URL</p>
       </div>
     </div>
 
@@ -303,13 +303,9 @@
 
 <script>
 /* ============================================================================
-   CẤU HÌNH — THAY URL DƯỚI ĐÂY BẰNG WEB APP URL SAU KHI DEPLOY GOOGLE APPS SCRIPT
+   CẤU HÌNH WEB APP URL TỪ GOOGLE APPS SCRIPT
    ============================================================================ */
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbylzVJvMZ__Ygx5f0DO4_ipfTzd23oJZy_Dcp7L9psvOn3fv8PHInE4xh_fLO56abnBYQ/exec';
-
-// PHẢI khớp CHÍNH XÁC với biến API_KEY trong Code.gs (Apps Script), nếu
-// không mọi yêu cầu xuất vé sẽ bị backend từ chối vì sai khóa xác thực.
-const API_KEY = '';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxHbHgDdldHYvpLkTCvwHMY1nNBg8tC0wrbPGT_x_b6u881hK4W1kJZuNMj3g5X3E-U/exec';
 
 /* ============================================================================
    STORAGE KEYS
@@ -366,16 +362,7 @@ function formatNumber(n) {
    SETTINGS MODAL
    ============================================================================ */
 function renderSettingsUI() {
-  const urlNotSet = GOOGLE_SCRIPT_URL.includes('YOUR_DEPLOYMENT_ID_HERE');
-  const keyNotSet = API_KEY.includes('THAY_BANG_CHUOI_BI_MAT');
-  if (urlNotSet || keyNotSet) {
-    const missing = [];
-    if (urlNotSet) missing.push('GOOGLE_SCRIPT_URL');
-    if (keyNotSet) missing.push('API_KEY');
-    $('settingsApiStatus').textContent = 'Chưa cấu hình ' + missing.join(' & ') + ' trong index.html';
-  } else {
-    $('settingsApiStatus').textContent = 'Đã cấu hình URL & khóa xác thực Apps Script';
-  }
+  $('settingsApiStatus').textContent = 'Đã kết nối URL Google Apps Script';
 }
 
 $('btnOpenSettings').addEventListener('click', () => { renderSettingsUI(); openModal('modalSettings'); });
@@ -662,7 +649,6 @@ $('btnConfirmTicket').addEventListener('click', async () => {
   try {
     const response = await fetch(GOOGLE_SCRIPT_URL, {
       method: 'POST',
-      // Dùng text/plain để tránh trình duyệt gửi preflight OPTIONS (Apps Script không xử lý OPTIONS)
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         customerId: customer.id,
@@ -679,7 +665,7 @@ $('btnConfirmTicket').addEventListener('click', async () => {
       throw new Error(msg);
     }
 
-    // Cập nhật cộng dồn ngay lập tức trên giao diện (client-side, lũy kế mọi thời gian)
+    // Cập nhật cộng dồn ngay lập tức trên giao diện
     customer.total = (customer.total || 0) + ticketCount;
     customer.revenue = (customer.revenue || 0) + orderAmount;
     saveCustomers();
